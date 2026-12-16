@@ -228,7 +228,7 @@ import Layout from "../layouts/Layout.astro";
 		aspect-ratio: 1;
 		object-fit: cover;
 		border-radius: 50%;
-		border: 4px solid #fff;
+		border: 4px solid var(--photo-ring-border);
 		margin: 0;
 	}
 
@@ -246,7 +246,7 @@ import Layout from "../layouts/Layout.astro";
 		flex-direction: column;
 		gap: 1rem;
 		padding: 1.75rem 1.5rem;
-		background: #fff;
+		background: var(--bg-surface);
 		border: 1px solid rgba(var(--gray), 0.1);
 		border-radius: 16px;
 		box-shadow: 0 2px 6px rgba(var(--gray), 0.12), 0 8px 24px rgba(var(--gray), 0.08);
@@ -302,7 +302,7 @@ import Layout from "../layouts/Layout.astro";
 
 	.interests-section {
 		padding: clamp(1.75rem, 4vw, 2.5rem);
-		background: #fff;
+		background: var(--bg-surface);
 		border: 1px solid rgba(var(--gray), 0.1);
 		border-radius: 16px;
 		box-shadow: 0 2px 6px rgba(var(--gray), 0.12), 0 8px 24px rgba(var(--gray), 0.08);
@@ -344,7 +344,7 @@ import Layout from "../layouts/Layout.astro";
 		justify-content: flex-start;
 		gap: 0.75rem;
 		padding: 0.85rem 1.1rem;
-		background: #fff;
+		background: var(--bg-surface);
 		border: 1px solid rgba(var(--gray), 0.15);
 		border-radius: 12px;
 		box-shadow: 0 2px 8px rgba(var(--gray), 0.08);

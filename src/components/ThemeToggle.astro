@@ -1,0 +1,300 @@
+---
+---
+
+<button
+	id="theme-toggle"
+	type="button"
+	class="theme-toggle"
+	aria-label="Cambiar a modo noche"
+	aria-pressed="false"
+	title="Cambiar tema"
+>
+	<span class="toggle-sky" aria-hidden="true">
+		<span class="star star-1"></span>
+		<span class="star star-2"></span>
+		<span class="star star-3"></span>
+		<span class="celestial-body">
+			<!-- Sol -->
+			<svg class="sun-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+				<circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none"></circle>
+				<line x1="12" y1="2" x2="12" y2="4.5"></line>
+				<line x1="12" y1="19.5" x2="12" y2="22"></line>
+				<line x1="4.93" y1="4.93" x2="6.7" y2="6.7"></line>
+				<line x1="17.3" y1="17.3" x2="19.07" y2="19.07"></line>
+				<line x1="2" y1="12" x2="4.5" y2="12"></line>
+				<line x1="19.5" y1="12" x2="22" y2="12"></line>
+				<line x1="4.93" y1="19.07" x2="6.7" y2="17.3"></line>
+				<line x1="17.3" y1="6.7" x2="19.07" y2="4.93"></line>
+			</svg>
+			<!-- Luna -->
+			<svg class="moon-icon" viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+				<path d="M20.354 15.354A9 9 0 0 1 8.646 3.646 9.003 9.003 0 0 0 12 21a9.003 9.003 0 0 0 8.354-5.646Z"></path>
+			</svg>
+		</span>
+	</span>
+</button>
+
+<script>
+	function initThemeToggle() {
+		const toggle = document.getElementById("theme-toggle") as HTMLButtonElement | null;
+		if (!toggle) return;
+
+		const root = document.documentElement;
+
+		const syncButtonState = (theme: string) => {
+			const isDark = theme === "dark";
+			toggle.setAttribute("aria-pressed", String(isDark));
+			toggle.setAttribute(
+				"aria-label",
+				isDark ? "Cambiar a modo día" : "Cambiar a modo noche"
+			);
+			toggle.setAttribute(
+				"title",
+				isDark ? "Cambiar a modo día" : "Cambiar a modo noche"
+			);
+		};
+
+		syncButtonState(root.getAttribute("data-theme") || "light");
+
+		const applyTheme = (nextTheme: string) => {
+			root.setAttribute("data-theme", nextTheme);
+			try {
+				localStorage.setItem("theme", nextTheme);
+			} catch {
+				// Ignore storage errors in restricted contexts
+			}
+			syncButtonState(nextTheme);
+		};
+
+		toggle.addEventListener("click", () => {
+			const current = root.getAttribute("data-theme") === "dark" ? "dark" : "light";
+			const nextTheme = current === "dark" ? "light" : "dark";
+
+			const prefersReducedMotion = window.matchMedia(
+				"(prefers-reduced-motion: reduce)"
+			).matches;
+
+			const docWithTransition = document as Document & {
+				startViewTransition?: (cb: () => void) => { ready: Promise<void> };
+			};
+
+			if (!docWithTransition.startViewTransition || prefersReducedMotion) {
+				applyTheme(nextTheme);
+				return;
+			}
+
+			const rect = toggle.getBoundingClientRect();
+			const x = rect.left + rect.width / 2;
+			const y = rect.top + rect.height / 2;
+			const endRadius = Math.hypot(
+				Math.max(x, window.innerWidth - x),
+				Math.max(y, window.innerHeight - y)
+			);
+
+			const transition = docWithTransition.startViewTransition(() => {
+				applyTheme(nextTheme);
+			});
+
+			transition.ready.then(() => {
+				document.documentElement.animate(
+					{
+						clipPath: [
+							`circle(0px at ${x}px ${y}px)`,
+							`circle(${endRadius}px at ${x}px ${y}px)`,
+						],
+					},
+					{
+						duration: 580,
+						easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+						pseudoElement: "::view-transition-new(root)",
+					}
+				);
+			});
+		});
+	}
+
+	initThemeToggle();
+</script>
+
+<style>
+	.theme-toggle {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 62px;
+		height: 34px;
+		padding: 3px;
+		border: 1.5px solid rgba(44, 62, 80, 0.18);
+		border-radius: 999px;
+		background: linear-gradient(135deg, #d7f1f2 0%, #fef3c7 100%);
+		cursor: pointer;
+		overflow: hidden;
+		box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.08), 0 2px 10px rgba(0, 0, 0, 0.08);
+		transition:
+			background 0.45s ease,
+			border-color 0.45s ease,
+			transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+			box-shadow 0.3s ease;
+		flex-shrink: 0;
+	}
+
+	.theme-toggle:hover {
+		transform: translateY(-1px) scale(1.04);
+		box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.08), 0 6px 16px rgba(250, 110, 34, 0.22);
+	}
+
+	.theme-toggle:active {
+		transform: scale(0.96);
+	}
+
+	.theme-toggle:focus-visible {
+		outline: 2px solid var(--accent);
+		outline-offset: 3px;
+	}
+
+	.toggle-sky {
+		position: relative;
+		width: 100%;
+		height: 100%;
+		display: flex;
+		align-items: center;
+		border-radius: 999px;
+	}
+
+	.celestial-body {
+		position: relative;
+		width: 26px;
+		height: 26px;
+		border-radius: 50%;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		background: linear-gradient(135deg, #ffb703, #fb8500);
+		color: #fff8e7;
+		box-shadow: 0 0 12px rgba(251, 133, 0, 0.55);
+		transform: translateX(0) rotate(0deg);
+		transition:
+			transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1),
+			background 0.45s ease,
+			box-shadow 0.45s ease,
+			color 0.45s ease;
+	}
+
+	.sun-icon,
+	.moon-icon {
+		position: absolute;
+		transition:
+			opacity 0.35s ease,
+			transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+	}
+
+	.sun-icon {
+		opacity: 1;
+		transform: scale(1) rotate(0deg);
+	}
+
+	.moon-icon {
+		opacity: 0;
+		transform: scale(0.4) rotate(-90deg);
+	}
+
+	/* Estrellas decorativas en modo noche */
+	.star {
+		position: absolute;
+		border-radius: 50%;
+		background: #f8fafc;
+		opacity: 0;
+		transform: scale(0);
+		transition:
+			opacity 0.4s ease,
+			transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+		pointer-events: none;
+	}
+
+	.star-1 {
+		width: 3px;
+		height: 3px;
+		top: 6px;
+		left: 9px;
+	}
+
+	.star-2 {
+		width: 2px;
+		height: 2px;
+		bottom: 7px;
+		left: 16px;
+	}
+
+	.star-3 {
+		width: 2.5px;
+		height: 2.5px;
+		top: 12px;
+		left: 22px;
+	}
+
+	/* Estado Modo Noche */
+	:global(html[data-theme="dark"]) .theme-toggle {
+		background: linear-gradient(135deg, #0f172a 0%, #1e293b 65%, #312e81 100%);
+		border-color: rgba(148, 163, 184, 0.35);
+		box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.55), 0 2px 14px rgba(99, 102, 241, 0.25);
+	}
+
+	:global(html[data-theme="dark"]) .theme-toggle:hover {
+		box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.55), 0 6px 20px rgba(129, 140, 248, 0.38);
+	}
+
+	:global(html[data-theme="dark"]) .celestial-body {
+		transform: translateX(28px) rotate(360deg);
+		background: linear-gradient(135deg, #e2e8f0, #94a3b8);
+		color: #0f172a;
+		box-shadow: 0 0 14px rgba(226, 232, 240, 0.65);
+	}
+
+	:global(html[data-theme="dark"]) .sun-icon {
+		opacity: 0;
+		transform: scale(0.4) rotate(90deg);
+	}
+
+	:global(html[data-theme="dark"]) .moon-icon {
+		opacity: 1;
+		transform: scale(1) rotate(0deg);
+	}
+
+	:global(html[data-theme="dark"]) .star {
+		opacity: 0.95;
+		transform: scale(1);
+		animation: twinkle 2.4s ease-in-out infinite;
+	}
+
+	:global(html[data-theme="dark"]) .star-2 {
+		animation-delay: 0.6s;
+	}
+
+	:global(html[data-theme="dark"]) .star-3 {
+		animation-delay: 1.2s;
+	}
+
+	@keyframes twinkle {
+		0%,
+		100% {
+			opacity: 0.45;
+			transform: scale(0.85);
+		}
+		50% {
+			opacity: 1;
+			transform: scale(1.25);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.theme-toggle,
+		.celestial-body,
+		.sun-icon,
+		.moon-icon,
+		.star {
+			transition: none;
+			animation: none;
+		}
+	}
+</style>
