@@ -25,6 +25,13 @@ let projects = [
         link: 'https://www.hotelinking.com/'
     },
     {
+        title: 'Zeroed',
+        description: 'Videojuego FPS de supervivencia zombie por rondas para navegador, inspirado en los Zombies clásicos de Call of Duty. Desarrollado desde cero con TypeScript estricto y Three.js, sin motor de juego ni de físicas: balística propia, IA de enemigos, economía, armas, puertas y secretos en el mapa "Burned Mansion". Incluye modo cooperativo online mediante WebSockets (Node.js y Cloudflare Workers con Durable Objects), audio con Web Audio API, soporte multi-idioma, tests con Vitest y versión PWA instalable y app Android con Capacitor.',
+        image: '/img/zeroed.jpg',
+        imageFit: 'cover',
+        link: 'https://zeroed.es'
+    },
+    {
         title: 'Rol: The Secrets Unfold',
         description: 'Tengo un proyecto personal de desarrollo de una aplicación web para poder gestionar una partida de Rol. La aplicación permite a los jugadores crear personajes, gestionar inventarios y realizar tiradas de dados. Dispone de rol de DM para gestionar la partida. La aplicación se pensó mobile first y se desarrolló con Angular en su versión 17.',
         image: 'https://iili.io/dO4NXaa.png',
@@ -44,8 +51,8 @@ let projects = [
         {projects.map((project) => (
             <article class="project-card">
                 <div class="card-content">
-                    <div class="image-container">
-                        <img class="project-image" src={project.image} alt={project.title} />
+                    <div class:list={["image-container", { "is-cover": project.imageFit === "cover" }]}>
+                        <img class="project-image" src={project.image} alt={project.title} loading="lazy" decoding="async" />
                     </div>
                     
                     <div class="card-body">
@@ -146,6 +153,20 @@ let projects = [
 
     .project-card:hover .project-image {
         transform: scale(1.05);
+    }
+
+    .image-container.is-cover {
+        padding: 0;
+    }
+
+    .is-cover .project-image {
+        width: 100%;
+        height: 100%;
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: cover;
+        border-radius: 0;
+        transform: none;
     }
 
     .card-body {
