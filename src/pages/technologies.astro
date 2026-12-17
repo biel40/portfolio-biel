@@ -55,7 +55,7 @@ const categoryLabel = Object.fromEntries(categories.map((c) => [c.id, c.label]))
 					favorites.map((tech) => (
 						<li>
 							<a class="featured-pill" href={`#tech-${tech.id}`} data-jump={tech.id}>
-								<img src={`/icons/tech/${tech.icon}.svg`} alt="" width="24" height="24" />
+								<img src={`/icons/tech/${tech.icon}.svg`} alt="" width="24" height="24" decoding="async" />
 								<span>{tech.name}</span>
 							</a>
 						</li>
@@ -200,8 +200,11 @@ const categoryLabel = Object.fromEntries(categories.map((c) => [c.id, c.label]))
 	const root = document.documentElement;
 	const siteHeader = document.querySelector<HTMLElement>("body > header");
 	const buttons = document.querySelectorAll<HTMLButtonElement>("[data-filter]");
-	const cards = document.querySelectorAll<HTMLElement>("[data-tech]");
 	const sections = document.querySelectorAll<HTMLElement>("[data-section]");
+	const sectionGroups = Array.from(sections).map((section) => ({
+		section,
+		cards: Array.from(section.querySelectorAll<HTMLElement>("[data-tech]")),
+	}));
 	const search = document.querySelector<HTMLInputElement>("#tech-search");
 	const results = document.querySelector<HTMLElement>("#tech-results");
 	const empty = document.querySelector<HTMLElement>("#tech-empty");
@@ -219,23 +222,24 @@ const categoryLabel = Object.fromEntries(categories.map((c) => [c.id, c.label]))
 	const normalize = (value: string) =>
 		value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 
+	let cachedHeaderOffset = 0;
+	let cachedStickyMode = false;
+
 	function headerOffset() {
 		if (!siteHeader || getComputedStyle(siteHeader).position !== "sticky") return 0;
 		return siteHeader.getBoundingClientRect().height;
 	}
 
 	function updateHeaderOffset() {
-		root.style.setProperty("--header-offset", `${headerOffset()}px`);
+		cachedHeaderOffset = headerOffset();
+		cachedStickyMode = !!filtersBar && getComputedStyle(filtersBar).position === "sticky";
+		root.style.setProperty("--header-offset", `${cachedHeaderOffset}px`);
 		updateStuck();
-	}
-
-	function isStickyMode() {
-		return !!filtersBar && getComputedStyle(filtersBar).position === "sticky";
 	}
 
 	function updateStuck() {
 		if (!filtersBar || !sentinel) return;
-		const stuck = isStickyMode() && sentinel.getBoundingClientRect().top <= headerOffset() + 1;
+		const stuck = cachedStickyMode && sentinel.getBoundingClientRect().top <= cachedHeaderOffset + 1;
 		filtersBar.classList.toggle("is-stuck", stuck);
 	}
 
@@ -254,7 +258,7 @@ const categoryLabel = Object.fromEntries(categories.map((c) => [c.id, c.label]))
 
 	function scrollToResultsIfStuck() {
 		if (!sentinel || !filtersBar?.classList.contains("is-stuck")) return;
-		const top = sentinel.getBoundingClientRect().top + window.scrollY - headerOffset();
+		const top = sentinel.getBoundingClientRect().top + window.scrollY - cachedHeaderOffset;
 		window.scrollTo({ top, behavior: scrollBehavior() });
 	}
 
@@ -271,18 +275,25 @@ const categoryLabel = Object.fromEntries(categories.map((c) => [c.id, c.label]))
 		history.replaceState(null, "", url);
 	}
 
+	let searchTimer: number | undefined;
+
 	function apply() {
+		if (searchTimer !== undefined) {
+			window.clearTimeout(searchTimer);
+			searchTimer = undefined;
+		}
 		const query = normalize(search?.value ?? "");
 		let visible = 0;
 
-		cards.forEach((card) => {
-			const show = matchesFilter(card) && (!query || (card.dataset.search ?? "").includes(query));
-			card.hidden = !show;
-			if (show) visible++;
-		});
-
-		sections.forEach((section) => {
-			section.hidden = !section.querySelector("[data-tech]:not([hidden])");
+		sectionGroups.forEach(({ section, cards: groupCards }) => {
+			let sectionVisible = 0;
+			groupCards.forEach((card) => {
+				const show = matchesFilter(card) && (!query || (card.dataset.search ?? "").includes(query));
+				card.hidden = !show;
+				if (show) sectionVisible++;
+			});
+			section.hidden = sectionVisible === 0;
+			visible += sectionVisible;
 		});
 
 		buttons.forEach((btn) => {
@@ -311,7 +322,10 @@ const categoryLabel = Object.fromEntries(categories.map((c) => [c.id, c.label]))
 		});
 	});
 
-	search?.addEventListener("input", apply);
+	search?.addEventListener("input", () => {
+		if (searchTimer !== undefined) window.clearTimeout(searchTimer);
+		searchTimer = window.setTimeout(apply, 100);
+	});
 
 	reset?.addEventListener("click", () => {
 		if (search) search.value = "";
@@ -350,7 +364,10 @@ const categoryLabel = Object.fromEntries(categories.map((c) => [c.id, c.label]))
 	);
 
 	filters?.addEventListener("scroll", updateFade, { passive: true });
-	window.addEventListener("resize", updateFade);
+	window.addEventListener("resize", () => {
+		updateHeaderOffset();
+		updateFade();
+	});
 
 	if (siteHeader) new ResizeObserver(updateHeaderOffset).observe(siteHeader);
 	updateHeaderOffset();

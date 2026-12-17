@@ -1,5 +1,7 @@
 ---
+import { Image } from "astro:assets";
 import Layout from "../layouts/Layout.astro";
+import me3Img from "../assets/images/me3.jpg";
 ---
 
 <Layout
@@ -21,7 +23,16 @@ import Layout from "../layouts/Layout.astro";
 			</div>
 			<div class="hero-photo">
 				<div class="photo-ring">
-					<img src="/img/me3.jpg" alt="Gabriel Borrás Serra" loading="eager" />
+					<Image
+						src={me3Img}
+						alt="Gabriel Borrás Serra"
+						width={924}
+						widths={[460, 924]}
+						sizes="(max-width: 768px) 220px, 260px"
+						loading="eager"
+						fetchpriority="high"
+						decoding="async"
+					/>
 				</div>
 			</div>
 		</section>
