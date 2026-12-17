@@ -25,7 +25,9 @@ const isActive = href === pathname || href === pathname.replace(/\/$/, '');
 		color: var(--text-nav);
 		text-decoration: none;
 		border-radius: 8px;
-		transition: all 0.3s ease;
+		transition:
+			color var(--theme-transition-duration) var(--theme-transition-easing),
+			background-color var(--theme-transition-duration) var(--theme-transition-easing);
 		overflow: hidden;
 	}
 
@@ -75,6 +77,10 @@ const isActive = href === pathname || href === pathname.replace(/\/$/, '');
 			border-bottom: 1px solid rgba(255, 255, 255, 0.2);
 			justify-content: space-between;
 			position: relative;
+			transition:
+				color var(--theme-transition-duration) var(--theme-transition-easing),
+				background-color var(--theme-transition-duration) var(--theme-transition-easing),
+				padding-left var(--theme-transition-duration) var(--theme-transition-easing);
 		}
 
 		a::before {
@@ -116,7 +122,9 @@ const isActive = href === pathname || href === pathname.replace(/\/$/, '');
 			height: 10px;
 			background: transparent;
 			border-radius: 50%;
-			transition: all 0.3s ease;
+			transition:
+				opacity var(--theme-transition-duration) var(--theme-transition-easing),
+				transform var(--theme-transition-duration) var(--theme-transition-easing);
 		}
 
 		a.active .link-indicator {

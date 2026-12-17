@@ -160,7 +160,7 @@ let jobs = [
         border-radius: 20px;
         padding: 2em;
         box-shadow: var(--box-shadow);
-        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        transition: transform var(--theme-transition-duration) var(--theme-transition-easing);
         border: 1px solid rgba(var(--gray), 0.1);
         position: relative;
         overflow: hidden;
@@ -285,7 +285,7 @@ let jobs = [
         border-radius: 20px;
         font-size: 0.85em;
         font-weight: 500;
-        transition: all 0.3s ease;
+        transition: transform var(--theme-transition-duration) var(--theme-transition-easing);
         box-shadow: 0 2px 8px rgba(var(--accent), 0.3);
     }
 
@@ -311,7 +311,10 @@ let jobs = [
         padding: 0.6em 1.2em;
         border: 2px solid var(--accent);
         border-radius: 25px;
-        transition: all 0.3s ease;
+        transition:
+            transform var(--theme-transition-duration) var(--theme-transition-easing),
+            background-color var(--theme-transition-duration) var(--theme-transition-easing),
+            color var(--theme-transition-duration) var(--theme-transition-easing);
         background: transparent;
     }
 

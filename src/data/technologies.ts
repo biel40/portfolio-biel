@@ -22,6 +22,7 @@ export interface Technology {
 	name: string;
 	category: CategoryId;
 	icon: string;
+	darkIcon?: string;
 	description: string;
 	link: string;
 	favorite?: boolean;
@@ -177,6 +178,7 @@ export const technologies: Technology[] = [
 		name: "Astro",
 		category: "frontend",
 		icon: "astro",
+		darkIcon: "astro-dark",
 		description:
 			"Framework para crear sitios web de alto rendimiento enviando el mínimo JavaScript posible. Mi opción favorita para webs más sencillas, ¡como esta misma!",
 		link: "https://astro.build/",
@@ -249,6 +251,7 @@ export const technologies: Technology[] = [
 		name: "Express",
 		category: "backend",
 		icon: "express",
+		darkIcon: "express-dark",
 		description:
 			"Framework minimalista de Node.js para construir aplicaciones web y APIs REST de manera sencilla.",
 		link: "https://expressjs.com/",
@@ -287,6 +290,7 @@ export const technologies: Technology[] = [
 		name: "Apache Kafka",
 		category: "backend",
 		icon: "kafka",
+		darkIcon: "kafka-dark",
 		description:
 			"Plataforma distribuida de streaming de eventos para comunicar servicios de forma asíncrona y a gran escala.",
 		link: "https://kafka.apache.org/",
@@ -310,6 +314,7 @@ export const technologies: Technology[] = [
 		description:
 			"Sistema de gestión de bases de datos relacional de Microsoft, mi compañero habitual en los proyectos con .NET.",
 		link: "https://www.microsoft.com/es-es/sql-server",
+		favorite: true,
 		usedIn: ["Viajes El Corte Inglés", "Waka Solutions"],
 	},
 	{
@@ -320,6 +325,7 @@ export const technologies: Technology[] = [
 		description:
 			"Base de datos relacional open source avanzada, robusta y extensible.",
 		link: "https://www.postgresql.org/",
+		favorite: true,
 		usedIn: ["Gaming Library"],
 	},
 	{
@@ -414,6 +420,7 @@ export const technologies: Technology[] = [
 		name: "Vercel",
 		category: "cloud",
 		icon: "vercel",
+		darkIcon: "vercel-dark",
 		description:
 			"Plataforma de despliegue para aplicaciones frontend con previsualizaciones automáticas por rama y analíticas de rendimiento.",
 		link: "https://vercel.com/",
@@ -433,6 +440,7 @@ export const technologies: Technology[] = [
 		name: "GitHub",
 		category: "cloud",
 		icon: "github",
+		darkIcon: "github-dark",
 		description:
 			"Plataforma donde alojo mis proyectos personales y colaboro mediante pull requests y revisiones de código.",
 		link: "https://github.com/biel40",
@@ -442,6 +450,7 @@ export const technologies: Technology[] = [
 		name: "Three.js",
 		category: "gamedev",
 		icon: "threejs",
+		darkIcon: "threejs-dark",
 		description:
 			"Librería 3D sobre WebGL. Con ella he construido Zeroed desde cero: renderizado, mapas, armas en primera persona, enemigos animados y efectos, sin motor de juego.",
 		link: "https://threejs.org/",
@@ -558,6 +567,7 @@ export const technologies: Technology[] = [
 		name: "GitHub Copilot",
 		category: "ia",
 		icon: "githubcopilot",
+		darkIcon: "githubcopilot-dark",
 		description:
 			"Mi asistente de programación con IA del día a día. Lo uso para acelerar el desarrollo, generar código, escribir tests y documentación.",
 		link: "https://github.com/features/copilot",
@@ -574,10 +584,41 @@ export const technologies: Technology[] = [
 		favorite: true,
 	},
 	{
+		id: "codex",
+		name: "Codex",
+		category: "ia",
+		icon: "codex",
+		description:
+			"Agente de programación de OpenAI que utilizo para delegar tareas de desarrollo, revisar repositorios y acelerar entregas complejas.",
+		link: "https://openai.com/codex/",
+		favorite: true,
+	},
+	{
+		id: "t3code",
+		name: "T3 Code",
+		category: "ia",
+		icon: "t3code",
+		description:
+			"Interfaz y orquestador de agentes de programación con IA para gestionar múltiples hilos, revisiones y flujos de desarrollo en paralelo.",
+		link: "https://t3.codes/",
+		favorite: true,
+	},
+	{
+		id: "antigravity",
+		name: "Antigravity",
+		category: "ia",
+		icon: "antigravity",
+		description:
+			"Entorno y agente de desarrollo asistido por IA de Google para planificar, editar, verificar y ejecutar tareas complejas de ingeniería de software.",
+		link: "https://antigravity.google/",
+		favorite: true,
+	},
+	{
 		id: "chatgpt",
 		name: "ChatGPT",
 		category: "ia",
 		icon: "openai",
+		darkIcon: "openai-dark",
 		description:
 			"Modelo de lenguaje de OpenAI que utilizo para resolver problemas, generar ideas, revisar código y obtener explicaciones sobre conceptos técnicos.",
 		link: "https://chatgpt.com/",

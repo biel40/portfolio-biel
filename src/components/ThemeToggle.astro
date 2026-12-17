@@ -35,13 +35,44 @@
 </button>
 
 <script>
+	type Theme = "light" | "dark";
+
+	interface ViewTransitionLike {
+		ready: Promise<void>;
+		finished: Promise<void>;
+		skipTransition?: () => void;
+	}
+
+	type DocumentWithViewTransition = Document & {
+		startViewTransition?: (cb: () => void) => ViewTransitionLike;
+	};
+
+	function getStoredTheme(): Theme | null {
+		try {
+			const stored = localStorage.getItem("theme");
+			return stored === "dark" || stored === "light" ? stored : null;
+		} catch {
+			return null;
+		}
+	}
+
+	function getActiveTheme(): Theme {
+		return document.documentElement.getAttribute("data-theme") === "dark"
+			? "dark"
+			: "light";
+	}
+
 	function initThemeToggle() {
 		const toggle = document.getElementById("theme-toggle") as HTMLButtonElement | null;
-		if (!toggle) return;
+		if (!toggle || toggle.dataset.themeInitialized === "true") return;
+		toggle.dataset.themeInitialized = "true";
 
 		const root = document.documentElement;
+		const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+		let activeTransition: ViewTransitionLike | null = null;
+		let transitionSeq = 0;
 
-		const syncButtonState = (theme: string) => {
+		const syncButtonState = (theme: Theme) => {
 			const isDark = theme === "dark";
 			toggle.setAttribute("aria-pressed", String(isDark));
 			toggle.setAttribute(
@@ -54,34 +85,49 @@
 			);
 		};
 
-		syncButtonState(root.getAttribute("data-theme") || "light");
-
-		const applyTheme = (nextTheme: string) => {
-			root.setAttribute("data-theme", nextTheme);
-			try {
-				localStorage.setItem("theme", nextTheme);
-			} catch {
-				// Ignore storage errors in restricted contexts
+		const applyTheme = (nextTheme: Theme, persist = true) => {
+			if (root.getAttribute("data-theme") !== nextTheme) {
+				root.setAttribute("data-theme", nextTheme);
+			}
+			if (persist) {
+				try {
+					localStorage.setItem("theme", nextTheme);
+				} catch {
+					// Ignore storage errors in restricted contexts
+				}
 			}
 			syncButtonState(nextTheme);
 		};
 
-		toggle.addEventListener("click", () => {
-			const current = root.getAttribute("data-theme") === "dark" ? "dark" : "light";
-			const nextTheme = current === "dark" ? "light" : "dark";
+		const triggerPulse = () => {
+			if (reducedMotionQuery.matches) return;
+			toggle.classList.remove("is-pulsing");
+			void toggle.offsetWidth;
+			toggle.classList.add("is-pulsing");
+		};
 
-			const prefersReducedMotion = window.matchMedia(
-				"(prefers-reduced-motion: reduce)"
-			).matches;
+		toggle.addEventListener("animationend", (event) => {
+			if (event.animationName.includes("theme-pulse")) {
+				toggle.classList.remove("is-pulsing");
+			}
+		});
 
-			const docWithTransition = document as Document & {
-				startViewTransition?: (cb: () => void) => { ready: Promise<void> };
-			};
+		const transitionTheme = (nextTheme: Theme) => {
+			const doc = document as DocumentWithViewTransition;
 
-			if (!docWithTransition.startViewTransition || prefersReducedMotion) {
-				applyTheme(nextTheme);
+			if (!doc.startViewTransition || reducedMotionQuery.matches) {
+				applyTheme(nextTheme, true);
+				triggerPulse();
 				return;
 			}
+
+			// Cancelar limpiamente cualquier transición previa en curso (evita bloqueos en clics rápidos)
+			if (activeTransition?.skipTransition) {
+				activeTransition.skipTransition();
+			}
+
+			const seq = ++transitionSeq;
+			const isShrinkingToLight = nextTheme === "light";
 
 			const rect = toggle.getBoundingClientRect();
 			const x = rect.left + rect.width / 2;
@@ -91,25 +137,70 @@
 				Math.max(y, window.innerHeight - y)
 			);
 
-			const transition = docWithTransition.startViewTransition(() => {
-				applyTheme(nextTheme);
-			});
+			root.classList.add("theme-view-transitioning");
+			root.classList.toggle("theme-transition-shrink", isShrinkingToLight);
 
-			transition.ready.then(() => {
-				document.documentElement.animate(
-					{
-						clipPath: [
-							`circle(0px at ${x}px ${y}px)`,
-							`circle(${endRadius}px at ${x}px ${y}px)`,
-						],
-					},
-					{
-						duration: 580,
-						easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-						pseudoElement: "::view-transition-new(root)",
-					}
-				);
+			const transition = doc.startViewTransition(() => {
+				applyTheme(nextTheme, true);
 			});
+			activeTransition = transition;
+
+			const clipFrames = isShrinkingToLight
+				? [`circle(${endRadius}px at ${x}px ${y}px)`, `circle(0px at ${x}px ${y}px)`]
+				: [`circle(0px at ${x}px ${y}px)`, `circle(${endRadius}px at ${x}px ${y}px)`];
+
+			const pseudoElement = isShrinkingToLight
+				? "::view-transition-old(root)"
+				: "::view-transition-new(root)";
+
+			transition.ready
+				.then(() => {
+					if (seq !== transitionSeq) return;
+					root.animate(
+						{ clipPath: clipFrames },
+						{
+							duration: 380,
+							easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+							pseudoElement,
+						}
+					);
+				})
+				.catch(() => {
+					// Transición interrumpida por un nuevo clic; ignorar silenciosamente
+				});
+
+			transition.finished
+				.catch(() => {
+					// Ignorar AbortError si se saltó la transición
+				})
+				.finally(() => {
+					if (seq === transitionSeq) {
+						root.classList.remove("theme-view-transitioning", "theme-transition-shrink");
+						activeTransition = null;
+						triggerPulse();
+					}
+				});
+		};
+
+		syncButtonState(getActiveTheme());
+
+		toggle.addEventListener("click", () => {
+			const nextTheme: Theme = getActiveTheme() === "dark" ? "light" : "dark";
+			transitionTheme(nextTheme);
+		});
+
+		window.addEventListener("storage", (event) => {
+			if (event.key !== "theme") return;
+			if (event.newValue === "dark" || event.newValue === "light") {
+				applyTheme(event.newValue, false);
+			}
+		});
+
+		const darkMediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+		darkMediaQuery.addEventListener("change", (event) => {
+			if (getStoredTheme() === null) {
+				applyTheme(event.matches ? "dark" : "light", false);
+			}
 		});
 	}
 
@@ -129,14 +220,51 @@
 		border-radius: 999px;
 		background: linear-gradient(135deg, #d7f1f2 0%, #fef3c7 100%);
 		cursor: pointer;
-		overflow: hidden;
+		overflow: visible;
 		box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.08), 0 2px 10px rgba(0, 0, 0, 0.08);
-		transition:
-			background 0.45s ease,
-			border-color 0.45s ease,
-			transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
-			box-shadow 0.3s ease;
+		transition: transform var(--theme-transition-duration) var(--theme-transition-easing);
 		flex-shrink: 0;
+	}
+
+	.theme-toggle::before {
+		content: "";
+		position: absolute;
+		inset: 0;
+		border-radius: inherit;
+		background: linear-gradient(135deg, #0f172a 0%, #1e293b 65%, #312e81 100%);
+		opacity: 0;
+		transition: opacity var(--theme-transition-duration) var(--theme-transition-easing);
+		pointer-events: none;
+	}
+
+	.theme-toggle::after {
+		content: "";
+		position: absolute;
+		inset: -3px;
+		border-radius: inherit;
+		border: 2px solid rgba(251, 133, 0, 0.65);
+		opacity: 0;
+		transform: scale(0.95);
+		pointer-events: none;
+	}
+
+	.theme-toggle.is-pulsing::after {
+		animation: theme-pulse 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+	}
+
+	:global(html[data-theme="dark"]) .theme-toggle::after {
+		border-color: rgba(129, 140, 248, 0.75);
+	}
+
+	@keyframes theme-pulse {
+		0% {
+			opacity: 0.85;
+			transform: scale(0.98);
+		}
+		100% {
+			opacity: 0;
+			transform: scale(1.38);
+		}
 	}
 
 	.theme-toggle:hover {
@@ -145,7 +273,7 @@
 	}
 
 	.theme-toggle:active {
-		transform: scale(0.96);
+		transform: scale(0.95);
 	}
 
 	.theme-toggle:focus-visible {
@@ -155,11 +283,13 @@
 
 	.toggle-sky {
 		position: relative;
+		z-index: 1;
 		width: 100%;
 		height: 100%;
 		display: flex;
 		align-items: center;
 		border-radius: 999px;
+		overflow: hidden;
 	}
 
 	.celestial-body {
@@ -174,19 +304,15 @@
 		color: #fff8e7;
 		box-shadow: 0 0 12px rgba(251, 133, 0, 0.55);
 		transform: translateX(0) rotate(0deg);
-		transition:
-			transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1),
-			background 0.45s ease,
-			box-shadow 0.45s ease,
-			color 0.45s ease;
+		transition: transform 320ms cubic-bezier(0.34, 1.45, 0.64, 1);
 	}
 
 	.sun-icon,
 	.moon-icon {
 		position: absolute;
 		transition:
-			opacity 0.35s ease,
-			transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+			opacity var(--theme-transition-duration) var(--theme-transition-easing),
+			transform var(--theme-transition-duration) var(--theme-transition-easing);
 	}
 
 	.sun-icon {
@@ -207,8 +333,8 @@
 		opacity: 0;
 		transform: scale(0);
 		transition:
-			opacity 0.4s ease,
-			transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+			opacity var(--theme-transition-duration) var(--theme-transition-easing),
+			transform var(--theme-transition-duration) var(--theme-transition-easing);
 		pointer-events: none;
 	}
 
@@ -235,9 +361,12 @@
 
 	/* Estado Modo Noche */
 	:global(html[data-theme="dark"]) .theme-toggle {
-		background: linear-gradient(135deg, #0f172a 0%, #1e293b 65%, #312e81 100%);
 		border-color: rgba(148, 163, 184, 0.35);
 		box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.55), 0 2px 14px rgba(99, 102, 241, 0.25);
+	}
+
+	:global(html[data-theme="dark"]) .theme-toggle::before {
+		opacity: 1;
 	}
 
 	:global(html[data-theme="dark"]) .theme-toggle:hover {
@@ -289,6 +418,8 @@
 
 	@media (prefers-reduced-motion: reduce) {
 		.theme-toggle,
+		.theme-toggle::before,
+		.theme-toggle::after,
 		.celestial-body,
 		.sun-icon,
 		.moon-icon,

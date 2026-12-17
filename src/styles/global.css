@@ -1,4 +1,7 @@
 :root {
+	color-scheme: light;
+	--theme-transition-duration: 250ms;
+	--theme-transition-easing: cubic-bezier(0.22, 1, 0.36, 1);
 	--accent: #fa6e22;
 	--accent-dark: #000d8a;
 	--black: 15, 18, 25;
@@ -52,7 +55,7 @@ html[data-theme="dark"] {
 	--photo-ring-border: #1e293b;
 }
 
-/* View Transitions circular reveal for theme switch */
+/* Circular View Transition para el cambio de tema (sin transiciones CSS en conflicto) */
 ::view-transition-old(root),
 ::view-transition-new(root) {
 	animation: none;
@@ -65,6 +68,20 @@ html[data-theme="dark"] {
 
 ::view-transition-new(root) {
 	z-index: 9999;
+}
+
+html.theme-transition-shrink::view-transition-old(root) {
+	z-index: 9999;
+}
+
+html.theme-transition-shrink::view-transition-new(root) {
+	z-index: 1;
+}
+
+html.theme-view-transitioning *,
+html.theme-view-transitioning *::before,
+html.theme-view-transitioning *::after {
+	transition: none !important;
 }
 
 @font-face {
@@ -108,7 +125,9 @@ body {
 	color: rgb(var(--gray-dark));
 	font-size: 20px;
 	line-height: 1.7;
-	transition: background-color 0.35s ease, color 0.35s ease;
+	transition:
+		background-color var(--theme-transition-duration) var(--theme-transition-easing),
+		color var(--theme-transition-duration) var(--theme-transition-easing);
 }
 html[data-theme="dark"] body {
 	background-image:
@@ -125,7 +144,7 @@ main {
 	max-width: 100%;
 	margin: auto;
 	padding: 1em 1em;
-	transition: background-color 0.35s ease;
+	transition: background-color var(--theme-transition-duration) var(--theme-transition-easing);
 }
 h1,
 h2,
@@ -234,4 +253,15 @@ button,
 header a,
 nav a {
 	user-select: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:root {
+		--theme-transition-duration: 0ms;
+	}
+
+	body,
+	main {
+		transition: none;
+	}
 }

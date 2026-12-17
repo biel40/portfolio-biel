@@ -261,7 +261,7 @@ import me3Img from "../assets/images/me3.jpg";
 		border: 1px solid rgba(var(--gray), 0.1);
 		border-radius: 16px;
 		box-shadow: 0 2px 6px rgba(var(--gray), 0.12), 0 8px 24px rgba(var(--gray), 0.08);
-		transition: transform 0.25s ease, box-shadow 0.25s ease;
+		transition: transform var(--theme-transition-duration) var(--theme-transition-easing);
 	}
 
 	.info-card::before {
@@ -363,7 +363,7 @@ import me3Img from "../assets/images/me3.jpg";
 		font-size: 0.95rem;
 		font-weight: 600;
 		color: rgb(var(--gray-dark));
-		transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+		transition: transform var(--theme-transition-duration) var(--theme-transition-easing);
 	}
 
 	.interest-chip svg {
